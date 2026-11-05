@@ -26,8 +26,15 @@ ARMS = [
 ]
 
 
-def spec():
-    return ";".join(f"{name}:{policy}" for name, policy, _ in ARMS)
+def spec(dose=None):
+    """Строка для --arms. dose=N — N мест из 10 по кругу (rotN) вместо even."""
+    out = []
+    for name, policy, _ in ARMS:
+        base, sep, preset = policy.partition(":")
+        if dose is not None and base.startswith("even"):
+            base = f"rot{dose}"
+        out.append(f"{name}:{base}{sep}{preset}")
+    return ";".join(out)
 
 
 def check():
@@ -61,11 +68,13 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--spec", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--dose", type=int, default=None,
+                    help="сколько мест из 10 ведут политику (rotN); по умолчанию even")
     a = ap.parse_args()
     if a.check:
         sys.exit(0 if check() else 1)
     if a.spec:
-        print(spec())
+        print(spec(a.dose))
         return
     for name, policy, what in ARMS:
         print(f"{name:11} {policy:18} {what}")

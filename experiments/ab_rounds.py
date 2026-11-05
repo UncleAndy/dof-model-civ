@@ -522,12 +522,17 @@ def _arm_names():
 
 
 def _policy_of(arm, rnd=0):
-    """Политика руки на конкретный раунд: rotN разворачивается в список мест."""
+    """Политика руки на конкретный раунд: rotN разворачивается в список мест.
+
+    Пресет после ':' сохраняется: `rot7:ban` → «1,4,7,…:ban», иначе движок
+    получил бы список без правил.
+    """
     for a in ARMS:
         if a["name"] == arm:
             pol = a["policy"]
-            if pol.startswith("rot"):
-                return _rot_seats(rnd, int(pol[3:]))
+            base, sep, preset = pol.partition(":")
+            if base.startswith("rot"):
+                return _rot_seats(rnd, int(base[3:])) + (sep + preset if sep else "")
             return pol
     return "none"
 
