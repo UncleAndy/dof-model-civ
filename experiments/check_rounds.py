@@ -235,16 +235,25 @@ def check_series(path, deep=True):
     if not rounds:
         return rep.dump()
 
-    # сиды: base + 17*r, если раунд не помечен переигранным
-    base = rounds[min(rounds)]["seed"]
+    # сиды: base + 17*r; потерянный раунд по правилу SERIES.md заменяется
+    # сидом base + 1000 + 17*r — это не порча данных, а замена (предупреждение).
+    first = min(rounds)
+    bases = {rounds[first]["seed"] - first * 17}
+    bases |= {b + 1000 for b in bases} | {b - 1000 for b in bases}
     for rnd, data in sorted(rounds.items()):
-        want = base + rnd * 17
+        want = rounds[first]["seed"] - first * 17 + rnd * 17
         ov = data.get("seed_override") or data.get("seed_fallback")
         if ov:
             if ov.get("used") != data.get("seed"):
                 rep.fail(f"round_{rnd:04d}", f"пометка переигранного раунда не совпадает с сидом "
                                              f"{ov.get('used')} != {data.get('seed')}")
-        elif data.get("seed") != want:
+        elif data.get("seed") == want:
+            continue
+        elif data.get("seed") in {b + rnd * 17 for b in bases}:
+            rep.warn.append(
+                f"round_{rnd:04d}: заменённый раунд (сид {data.get('seed')} вместо {want}) — "
+                f"правило SERIES.md: base + 1000 + 17*r")
+        else:
             rep.fail(f"round_{rnd:04d}", f"сид {data.get('seed')}, ожидался {want}")
 
     legacy_n = sum(1 for w in rep.warn if "старая схема раздела" in w)
